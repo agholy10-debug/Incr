@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>醫療保險理賠計算器</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft JhengHei', 'PingFang TC', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #2c3e50 0%, #3498db 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 14px;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        .section {
+            margin-bottom: 30px;
+        }
+
+        .section-title {
+            font-size: 18px;
+            font-weight: bold;
+            color: #2c3e50;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #3498db;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .section-title::before {
+            content: '⚕️';
+            font-size: 20px;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .form-group label {
+            font-size: 13px;
+            color: #555;
+            margin-bottom: 5px;
+            font-weight: 500;
+        }
+
+        .form-group input,
+        .form-group select {
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #3498db;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #3498db 0%, #2980b9 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 20px;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(52, 152, 219, 0.4);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .result-box {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 25px;
+            margin-top: 30px;
+            display: none;
+        }
+
+        .result-box.show {
+            display: block;
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .result-title {
+            font-size: 20px;
+            font-weight: bold;
+            color: #2c3e50;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .result-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+        }
+
+        .result-item {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            border-left: 4px solid #3498db;
+        }
+
+        .result-item-label {
+            font-size: 13px;
+            color: #777;
+            margin-bottom: 8px;
+        }
+
+        .result-item-value {
+            font-size: 22px;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+
+        .result-item-value.highlight {
+            color: #27ae60;
+            font-size: 28px;
+        }
+
+        .total-box {
+            background: linear-gradient(135deg, #27ae60 0%, #2ecc71 100%);
+            color: white;
+            padding: 25px;
+            border-radius: 15px;
+            margin-top: 20px;
+            text-align: center;
+        }
+
+        .total-label {
+            font-size: 14px;
+            opacity: 0.9;
+            margin-bottom: 10px;
+        }
+
+        .total-value {
+            font-size: 36px;
+            font-weight: bold;
+        }
+
+        .detail-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+            background: white;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .detail-table th,
+        .detail-table td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .detail-table th {
+            background: #34495e;
+            color: white;
+            font-size: 13px;
+        }
+
+        .detail-table tr:hover {
+            background: #f8f9fa;
+        }
+
+        .note {
+            background: #fff3cd;
+            border: 1px solid #ffc107;
+            border-radius: 10px;
+            padding: 15px;
+            margin-top: 20px;
+            font-size: 13px;
+            color: #856404;
+        }
+
+        .note-title {
+            font-weight: bold;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .plan-selector {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .plan-btn {
+            flex: 1;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            background: white;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.3s;
+        }
+
+        .plan-btn:hover {
+            border-color: #3498db;
+        }
+
+        .plan-btn.active {
+            border-color: #3498db;
+            background: #ebf5fb;
+        }
+
+        .plan-btn-title {
+            font-weight: bold;
+            font-size: 16px;
+            color: #2c3e50;
+        }
+
+        .plan-btn-desc {
+            font-size: 12px;
+            color: #777;
+            margin-top: 5px;
+        }
+
+        .add-btn {
+            background: #95a5a6;
+            padding: 10px 20px;
+            font-size: 13px;
+            width: auto;
+            margin-top: 10px;
+        }
+
+        .remove-btn {
+            background: #e74c3c;
+            padding: 8px 15px;
+            font-size: 12px;
+            width: auto;
+            margin-top: 10px;
+        }
+
+        .surgery-list {
+            margin-top: 15px;
+        }
+
+        .surgery-item {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr auto;
+            gap: 10px;
+            align-items: center;
+        }
+
+        @media (max-width: 600px) {
+            .surgery-item {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🏥 醫療保險理賠計算器</h1>
+            <p>輸入您的住院及手術資訊，立即計算保險理賠金額</p>
+        </div>
+
+        <div class="content">
+            <!-- 保險計劃選擇 -->
+            <div class="section">
+                <div class="section-title">選擇保險計劃</div>
+                <div class="plan-selector">
+                    <div class="plan-btn active" data-plan="1">
+                        <div class="plan-btn-title">計劃一</div>
+                        <div class="plan-btn-desc">病房費 1,000 元/日 · 雜費 6 萬</div>
+                    </div>
+                    <div class="plan-btn" data-plan="2">
+                        <div class="plan-btn-title">計劃二</div>
+                        <div class="plan-btn-desc">病房費 2,000 元/日 · 雜費 12 萬</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 住院資訊 -->
+            <div class="section">
+                <div class="section-title">住院資訊</div>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label>一般病房天數</label>
+                        <input type="number" id="normalDays" value="0" min="0" placeholder="天">
+                    </div>
+                    <div class="form-group">
+                        <label>加護病房天數</label>
+                        <input type="number" id="icuDays" value="0" min="0" placeholder="天">
+                    </div>
+                    <div class="form-group">
+                        <label>一般病房每日費用</label>
+                        <input type="number" id="normalCost" value="3000" min="0" placeholder="元">
+                    </div>
+                    <div class="form-group">
+                        <label>加護病房每日費用</label>
+                        <input type="number" id="icuCost" value="8000" min="0" placeholder="元">
+                    </div>
+                </div>
+            </div>
+
+            <!-- 手術資訊 -->
+            <div class="section">
+                <div class="section-title">手術資訊</div>
+                <div class="surgery-list" id="surgeryList">
+                    <div class="surgery-item">
+                        <div class="form-group">
+                            <label>手術名稱</label>
+                            <select class="surgery-select">
+                                <option value="">請選擇手術</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>實際花費</label>
+                            <input type="number" class="surgery-cost" value="0" min="0" placeholder="元">
+                        </div>
+                        <div class="form-group">
+                            <label>保險百分比</label>
+                            <input type="text" class="surgery-percent" value="" readonly placeholder="%">
+                        </div>
+                        <button class="btn remove-btn" onclick="removeSurgery(this)">刪除</button>
+                    </div>
+                </div>
+                <button class="btn add-btn" onclick="addSurgery()">➕ 新增手術</button>
+            </div>
+
+            <!-- 雜費資訊 -->
+            <div class="section">
+                <div class="section-title">住院雜費（自費藥物、檢驗等）</div>
+                <div class="form-group">
+                    <label>雜費總金額</label>
+                    <input type="number" id="miscCost" value="0" min="0" placeholder="元">
+                </div>
+            </div>
+
+            <button class="btn" onclick="calculate()">🧮 計算理賠金額</button>
+
+            <!-- 計算結果 -->
+            <div class="result-box" id="resultBox">
+                <div class="result-title">📋 理賠計算結果</div>
+                
+                <div class="result-grid">
+                    <div class="result-item">
+                        <div class="result-item-label">病房費用保險金</div>
+                        <div class="result-item-value" id="roomResult">0 元</div>
+                    </div>
+                    <div class="result-item">
+                        <div class="result-item-label">加護病房保險金</div>
+                        <div class="result-item-value" id="icuResult">0 元</div>
+                    </div>
+                    <div class="result-item">
+                        <div class="result-item-label">手術費用保險金</div>
+                        <div class="result-item-value" id="surgeryResult">0 元</div>
+                    </div>
+                    <div class="result-item">
+                        <div class="result-item-label">住院雜費保險金</div>
+                        <div class="result-item-value" id="miscResult">0 元</div>
+                    </div>
+                    <div class="result-item">
+                        <div class="result-item-label">出院在家療養保險金</div>
+                        <div class="result-item-value" id="recoveryResult">0 元</div>
+                    </div>
+                </div>
+
+                <div class="total-box">
+                    <div class="total-label">總理賠金額</div>
+                    <div class="total-value" id="totalResult">0 元</div>
+                </div>
+
+                <div class="detail-table" id="detailTable"></div>
+
+                <div class="note">
+                    <div class="note-title">⚠️ 注意事項</div>
+                    <div>1. 本計算僅供參考，實際理賠金額以保險公司核定為準</div>
+                    <div>2. 需檢附醫療收據正本及明細表申請</div>
+                    <div>3. 手術項目若不在附表內，由保險公司與被保險人協議比照相當項目</div>
+                    <div>4. 非以全民健康保險身份就醫，給付金額為 65%</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 手術項目及百分比（遠雄 RSJ 條款附表）
+        const surgeryData = {
+            "闌尾切除術": 60,
+            "乙狀結腸切除術": 145,
+            "盲腸造廔術": 80,
+            "人工肛門術": 80,
+            "直腸鏡檢查術": 10,
+            "右結腸切除術": 110,
+            "次全結腸切除術加迴腸直腸吻合術": 265,
+            "全結腸切除加迴腸造廔術": 265,
+            "小腸切除術加吻合術": 105,
+            "小腸憩室切除術": 95,
+            "腸粘連分離術未併腸切除": 80,
+            "腸粘連分離術併腸切除": 120,
+            "腸息肉切除術": 60,
+            "直腸脫出根治手術": 100,
+            "腹腔內膿瘍引流術": 65,
+            "膈下膿瘍引流術": 65,
+            "骨盆腔膿瘍引流術": 65,
+            "剖腹探查術": 50,
+            "腹腔腫瘤切除術": 105,
+            "後腹腔腫瘤切除術": 105,
+            "脾臟切除術": 100,
+            "腹壁、鼠蹊疝氣修補術未併腸切除": 75,
+            "腹壁、鼠蹊疝氣修補術併腸切除": 100,
+            "開胸探查術": 70,
+            "胸腔形成術 (第一期)": 95,
+            "胸腔形成術 (第二期)": 80,
+            "胸腔形成術 (第三期)": 80,
+            "食道鏡檢查，合併組織切片": 20,
+            "食道切除術": 145,
+            "食道瘤及囊腫切除術": 180,
+            "胃造廔術或空腸造廔術": 70,
+            "胃造廔術及幽門成形術": 80,
+            "胃賁門及食道切除再造術": 175,
+            "肺葉切除及胸廓成形術": 175,
+            "全肺切除術": 200,
+            "肺部份切除術": 125,
+            "胸腺切除手術": 100,
+            "喉頭、氣管異物除去術": 30,
+            "肺膿瘍手術": 70,
+            "氣胸引流手術": 50,
+            "經胸迷走神經切斷術": 100,
+            "乳突鑿開術": 100,
+            "鼓室成形術 (不包括乳突鑿開術)": 130,
+            "鼓室成形術 (包括乳突鑿開術)": 165,
+            "顳骨切除術": 165,
+            "外耳道異物除去術": 30,
+            "外耳道惡性腫瘤切除術": 150,
+            "內淋巴囊減壓術": 160,
+            "耳病性暈眩手術": 100,
+            "鼓膜成形術": 100,
+            "耳前廔管或囊腫切除術": 30,
+            "胃近位迷走神經切斷術": 125,
+            "胃亞全切除術 (遠端)": 125,
+            "胃全切除術": 170,
+            "迷走神經切斷術加胃部份切除術": 125,
+            "迷走神經切斷術加幽門成形術": 125,
+            "迷走神經切斷術加胃腸吻合術": 125,
+            "胃切開術": 100,
+            "十二指腸手術": 100,
+            "胰臟腫瘤或囊腫摘除術": 125,
+            "胰臟空腸吻合術": 125,
+            "胰臟全切除術": 195,
+            "胰臟次全切除術": 130,
+            "胰臟結石去除手術": 100,
+            "膽囊造廔術": 70,
+            "膽囊切除術": 90,
+            "總膽管切開術": 75,
+            "總膽管全切除術": 140,
+            "膽囊截石術": 100,
+            "膽管成形術": 110,
+            "肝膿瘍引流術": 90,
+            "擴大肝葉切除術（三區域）": 330,
+            "肝小葉切除術（一區域）": 145,
+            "肝部分切除術（小於半區域）": 120,
+            "肝葉切除術（二區域）": 200,
+            "縫肝術": 80,
+            "肝結石手術": 120,
+            "肛門周圍膿瘍切開引流術": 65,
+            "栓塞性外痔核切除術": 55,
+            "單純肛廔切除術": 65,
+            "肛裂切除術": 60,
+            "內外痔切除術": 55,
+            "痔結紮手術 (含冷凍、鐳射療法)": 30,
+            "眼內異物除去術 (前房內)": 55,
+            "眼內異物除去術 (硝子體內)": 65,
+            "網膜剝離之鞏膜填充術": 125,
+            "網膜剝離之冷凍手術": 85,
+            "網膜剝離之電氣凝固術": 80,
+            "網膜剝離之鞏膜切除術": 115,
+            "青光眼毛樣體剝離手術": 95,
+            "青光眼虹彩切除術": 80,
+            "白內障瓣狀摘出術 (包括囊內、囊外)": 95,
+            "白內障線狀摘出術": 50,
+            "角膜虹膜切開 (除) 術": 40,
+            "鞏膜切開 (除) 術": 80,
+            "水晶體植入術": 80,
+            "視網膜變性或裂孔冷凍治療法": 40,
+            "眼瞼良性腫瘤切除術": 10,
+            "眼瞼惡性腫瘤切除術": 100,
+            "眼瞼下垂 (含內外翻矯正)": 80,
+            "霰粒腫手術": 10,
+            "翼狀贅肉切除術": 30,
+            "淚腺切除術": 50,
+            "甲狀腺全部切除術": 260,
+            "甲狀腺部分切除術": 130,
+            "副甲狀腺切除術": 130,
+            "腎臟切除術": 175,
+            "腎臟部分切除術": 130,
+            "輸尿管切開術": 70,
+            "膀胱切除術": 175,
+            "前列腺切除術": 145,
+            "子宮切除術": 145,
+            "卵巢切除術": 100,
+            "輸卵管切除術": 100,
+            "剖腹產手術": 100,
+            "子宮肌瘤切除術": 145,
+            "腦瘤切除術": 300,
+            "腦室引流術": 100,
+            "脊椎手術": 200,
+            "椎間盤切除術": 175,
+            "冠狀動脈氣球擴張術": 150,
+            "冠狀動脈繞道手術 (1 條)": 300,
+            "冠狀動脈繞道手術 (2 條)": 400,
+            "冠狀動脈繞道手術 (3 條)": 500,
+            "心臟瓣膜置換術": 400,
+            "人工關節置換術": 200,
+            "骨折復位內固定術": 175,
+            "皮膚移植術": 130,
+            "燒燙傷清創術": 100
+        };
+
+        // 計劃別給付內容
+        const plans = {
+            1: {
+                room: 1000,
+                icu: 3000,
+                misc: 60000,
+                surgery: 50000,
+                recovery: 600
+            },
+            2: {
+                room: 2000,
+                icu: 6000,
+                misc: 120000,
+                surgery: 100000,
+                recovery: 1200
+            }
+        };
+
+        let selectedPlan = 1;
+
+        // 初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            // 計劃選擇
+            document.querySelectorAll('.plan-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    document.querySelectorAll('.plan-btn').forEach(b => b.classList.remove('active'));
+                    this.classList.add('active');
+                    selectedPlan = parseInt(this.dataset.plan);
+                });
+            });
+
+            // 填充手術選單
+            populateSurgerySelect();
+        });
+
+        // 填充手術選單
+        function populateSurgerySelect() {
+            const selects = document.querySelectorAll('.surgery-select');
+            selects.forEach(select => {
+                const currentValue = select.value;
+                select.innerHTML = '<option value="">請選擇手術</option>';
+                Object.keys(surgeryData).sort().forEach(surgery => {
+                    select.innerHTML += `<option value="${surgery}" data-percent="${surgeryData[surgery]}">${surgery} (${surgeryData[surgery]}%)</option>`;
+                });
+                select.value = currentValue;
+            });
+        }
+
+        // 新增手術
+        function addSurgery() {
+            const surgeryList = document.getElementById('surgeryList');
+            const item = document.createElement('div');
+            item.className = 'surgery-item';
+            item.innerHTML = `
+                <div class="form-group">
+                    <label>手術名稱</label>
+                    <select class="surgery-select" onchange="updateSurgeryPercent(this)">
+                        <option value="">請選擇手術</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>實際花費</label>
+                    <input type="number" class="surgery-cost" value="0" min="0" placeholder="元">
+                </div>
+                <div class="form-group">
+                    <label>保險百分比</label>
+                    <input type="text" class="surgery-percent" value="" readonly placeholder="%">
+                </div>
+                <button class="btn remove-btn" onclick="removeSurgery(this)">刪除</button>
+            `;
+            surgeryList.appendChild(item);
+            populateSurgerySelect();
+        }
+
+        // 刪除手術
+        function removeSurgery(btn) {
+            const surgeryList = document.getElementById('surgeryList');
+            if (surgeryList.children.length > 1) {
+                btn.parentElement.remove();
+            } else {
+                btn.parentElement.querySelectorAll('input').forEach(input => input.value = '');
+                btn.parentElement.querySelector('select').value = '';
+                btn.parentElement.querySelector('.surgery-percent').value = '';
+            }
+        }
+
+        // 更新手術百分比
+        function updateSurgeryPercent(select) {
+            const percentInput = select.parentElement.parentElement.querySelector('.surgery-percent');
+            const option = select.options[select.selectedIndex];
+            if (option.value && option.dataset.percent) {
+                percentInput.value = option.dataset.percent + '%';
+            } else {
+                percentInput.value = '';
+            }
+        }
+
+        // 計算理賠
+        function calculate() {
+            const plan = plans[selectedPlan];
+            
+            // 取得輸入值
+            const normalDays = parseInt(document.getElementById('normalDays').value) || 0;
+            const icuDays = parseInt(document.getElementById('icuDays').value) || 0;
+            const normalCost = parseInt(document.getElementById('normalCost').value) || 0;
+            const icuCost = parseInt(document.getElementById('icuCost').value) || 0;
+            const miscCost = parseInt(document.getElementById('miscCost').value) || 0;
+            const totalDays = normalDays + icuDays;
+
+            // 1. 病房費用保險金
+            const roomClaim = Math.min(normalCost, plan.room) * normalDays + Math.min(icuCost, plan.room) * icuDays;
+
+            // 2. 加護病房費用保險金
+            const icuClaim = Math.min(icuCost, plan.icu) * icuDays;
+
+            // 3. 手術費用保險金
+            let surgeryClaim = 0;
+            const surgeryItems = document.querySelectorAll('.surgery-item');
+            surgeryItems.forEach(item => {
+                const select = item.querySelector('.surgery-select');
+                const costInput = item.querySelector('.surgery-cost');
+                if (select.value) {
+                    const percent = parseInt(select.options[select.selectedIndex].dataset.percent);
+                    const maxClaim = plan.surgery * (percent / 100);
+                    const actualCost = parseInt(costInput.value) || 0;
+                    surgeryClaim += Math.min(actualCost, maxClaim);
+                }
+            });
+
+            // 4. 住院雜費保險金（考慮長期住院增額）
+            let miscLimit = plan.misc;
+            if (totalDays >= 31 && totalDays <= 60) miscLimit = plan.misc * 2;
+            else if (totalDays >= 61 && totalDays <= 90) miscLimit = plan.misc * 3;
+            else if (totalDays >= 91 && totalDays <= 180) miscLimit = plan.misc * 4;
+            else if (totalDays >= 181) miscLimit = plan.misc * 5;
+            
+            const miscClaim = Math.min(miscCost, miscLimit);
+
+            // 5. 出院在家療養保險金
+            const recoveryClaim = roomClaim * 0.6;
+
+            // 總計
+            const totalClaim = roomClaim + icuClaim + surgeryClaim + miscClaim + recoveryClaim;
+
+            // 顯示結果
+            document.getElementById('roomResult').textContent = formatMoney(roomClaim);
+            document.getElementById('icuResult').textContent = formatMoney(icuClaim);
+            document.getElementById('surgeryResult').textContent = formatMoney(surgeryClaim);
+            document.getElementById('miscResult').textContent = formatMoney(miscClaim);
+            document.getElementById('recoveryResult').textContent = formatMoney(recoveryClaim);
+            document.getElementById('totalResult').textContent = formatMoney(totalClaim);
+
+            // 詳細表格
+            const detailTable = document.getElementById('detailTable');
+            detailTable.innerHTML = `
+                <table class="detail-table">
+                    <thead>
+                        <tr>
+                            <th>項目</th>
+                            <th>計算方式</th>
+                            <th>理賠金額</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>病房費用</td>
+                            <td>min(${formatMoney(normalCost)}, ${formatMoney(plan.room)}) × ${normalDays}天 + min(${formatMoney(icuCost)}, ${formatMoney(plan.room)}) × ${icuDays}天</td>
+                            <td>${formatMoney(roomClaim)}</td>
+                        </tr>
+                        <tr>
+                            <td>加護病房</td>
+                            <td>min(${formatMoney(icuCost)}, ${formatMoney(plan.icu)}) × ${icuDays}天</td>
+                            <td>${formatMoney(icuClaim)}</td>
+                        </tr>
+                        <tr>
+                            <td>手術費用</td>
+                            <td>依手術項目計算</td>
+                            <td>${formatMoney(surgeryClaim)}</td>
+                        </tr>
+                        <tr>
+                            <td>住院雜費</td>
+                            <td>min(${formatMoney(miscCost)}, ${formatMoney(miscLimit)})</td>
+                            <td>${formatMoney(miscClaim)}</td>
+                        </tr>
+                        <tr>
+                            <td>出院療養</td>
+                            <td>${formatMoney(roomClaim)} × 60%</td>
+                            <td>${formatMoney(recoveryClaim)}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            `;
+
+            document.getElementById('resultBox').classList.add('show');
+            document.getElementById('resultBox').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // 格式化金額
+        function formatMoney(amount) {
+            return Math.round(amount).toLocaleString('zh-TW') + '元';
+        }
+    </script>
+</body>
+</html>
